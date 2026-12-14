@@ -17,7 +17,7 @@ class Store(ctx: Context) {
             theme = prefs.getString("theme", d.theme) ?: d.theme,
             freeModel = prefs.getString("freeModel", d.freeModel) ?: d.freeModel,
             geminiKey = prefs.getString("geminiKey", d.geminiKey) ?: d.geminiKey,
-            geminiModel = prefs.getString("geminiModel", d.geminiModel) ?: d.geminiModel,
+            geminiModel = (prefs.getString("geminiModel", d.geminiModel) ?: d.geminiModel).takeUnless { it.startsWith("gemini-2") } ?: d.geminiModel,
             orKey = prefs.getString("orKey", d.orKey) ?: d.orKey,
             orModel = prefs.getString("orModel", d.orModel) ?: d.orModel,
             apiKey = prefs.getString("apiKey", d.apiKey) ?: d.apiKey,

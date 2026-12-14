@@ -326,7 +326,7 @@ fun SettingsScreen(vm: ChatViewModel, onBack: () -> Unit) {
                 }
                 val help = when (s.provider) {
                     Provider.FREE -> "Gratuito e sem chave (serviço Pollinations). Pode ser lento ou falhar às vezes; nesse caso a app usa o modo demonstração."
-                    Provider.GEMINI -> "Chave gratuita em aistudio.google.com/apikey (Get API key). A camada grátis tem limites diários de pedidos. Modelos: gemini-2.5-flash, gemini-2.5-flash-lite…"
+                    Provider.GEMINI -> "Chave gratuita em aistudio.google.com/apikey (Get API key). A camada grátis tem limites diários de pedidos. Modelos: gemini-3.5-flash-lite (rápido), gemini-3.5-flash…"
                     Provider.OPENROUTER -> "Cria uma conta gratuita em openrouter.ai, gera uma chave e usa um modelo que acabe em :free (ex.: meta-llama/llama-3.3-70b-instruct:free). Os modelos grátis mudam com o tempo; vê a lista em openrouter.ai/models?q=free."
                     Provider.ANTHROPIC -> "Chave da API Anthropic (console.anthropic.com). Pago, mas a melhor qualidade."
                     Provider.DEMO -> "Respostas locais por palavras-chave, sem internet."

@@ -56,8 +56,7 @@ class Brain {
             .put("contents", JSONArray().also { a ->
                 msgs.forEach { (r, c) -> a.put(JSONObject().put("role", r).put("parts", JSONArray().put(JSONObject().put("text", c)))) }
             })
-            .put("generationConfig", JSONObject().put("maxOutputTokens", 400)
-                .put("thinkingConfig", JSONObject().put("thinkingBudget", 0)))
+            .put("generationConfig", JSONObject().put("maxOutputTokens", 800))
         val model = settings.geminiModel.trim()
         val conn = URL("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent").openConnection() as HttpURLConnection
         try {

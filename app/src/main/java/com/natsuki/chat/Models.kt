@@ -27,7 +27,7 @@ data class AppSettings(
     val theme: String = "system", // system | light | dark
     val freeModel: String = "openai",
     val geminiKey: String = "",
-    val geminiModel: String = "gemini-2.5-flash",
+    val geminiModel: String = "gemini-3.5-flash-lite",
     val orKey: String = "",
     val orModel: String = "meta-llama/llama-3.3-70b-instruct:free",
     val apiKey: String = "",
