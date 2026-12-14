@@ -19,13 +19,15 @@ data class ChatMessage(
 )
 
 enum class Provider(val label: String) {
-    FREE("Grátis (sem chave)"), OPENROUTER("OpenRouter (grátis)"), ANTHROPIC("Anthropic"), DEMO("Demonstração")
+    FREE("Grátis (sem chave)"), GEMINI("Gemini (grátis)"), OPENROUTER("OpenRouter (grátis)"), ANTHROPIC("Anthropic"), DEMO("Demonstração")
 }
 
 data class AppSettings(
     val provider: Provider = Provider.FREE,
     val theme: String = "system", // system | light | dark
     val freeModel: String = "openai",
+    val geminiKey: String = "",
+    val geminiModel: String = "gemini-2.5-flash",
     val orKey: String = "",
     val orModel: String = "meta-llama/llama-3.3-70b-instruct:free",
     val apiKey: String = "",

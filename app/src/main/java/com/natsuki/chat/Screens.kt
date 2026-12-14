@@ -326,6 +326,7 @@ fun SettingsScreen(vm: ChatViewModel, onBack: () -> Unit) {
                 }
                 val help = when (s.provider) {
                     Provider.FREE -> "Gratuito e sem chave (serviço Pollinations). Pode ser lento ou falhar às vezes; nesse caso a app usa o modo demonstração."
+                    Provider.GEMINI -> "Chave gratuita em aistudio.google.com/apikey (Get API key). A camada grátis tem limites diários de pedidos. Modelos: gemini-2.5-flash, gemini-2.5-flash-lite…"
                     Provider.OPENROUTER -> "Cria uma conta gratuita em openrouter.ai, gera uma chave e usa um modelo que acabe em :free (ex.: meta-llama/llama-3.3-70b-instruct:free). Os modelos grátis mudam com o tempo; vê a lista em openrouter.ai/models?q=free."
                     Provider.ANTHROPIC -> "Chave da API Anthropic (console.anthropic.com). Pago, mas a melhor qualidade."
                     Provider.DEMO -> "Respostas locais por palavras-chave, sem internet."
@@ -336,6 +337,18 @@ fun SettingsScreen(vm: ChatViewModel, onBack: () -> Unit) {
                         value = s.freeModel, onValueChange = { vm.updateSettings(s.copy(freeModel = it.trim())) },
                         label = { Text("Modelo (ex.: openai, mistral, llama)") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                     )
+                    Provider.GEMINI -> {
+                        OutlinedTextField(
+                            value = s.geminiKey, onValueChange = { vm.updateSettings(s.copy(geminiKey = it.trim())) },
+                            label = { Text("Chave Gemini (AIza…)") }, singleLine = true,
+                            visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(),
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        OutlinedTextField(
+                            value = s.geminiModel, onValueChange = { vm.updateSettings(s.copy(geminiModel = it.trim())) },
+                            label = { Text("Modelo") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                     Provider.OPENROUTER -> {
                         OutlinedTextField(
                             value = s.orKey, onValueChange = { vm.updateSettings(s.copy(orKey = it.trim())) },

@@ -34,9 +34,54 @@ class Brain {
     /** Chamada bloqueante – correr em Dispatchers.IO. Lança exceção em caso de erro. */
     fun ask(settings: AppSettings, history: List<ChatMessage>): Reply = when (settings.provider) {
         Provider.ANTHROPIC -> askAnthropic(settings, history)
+        Provider.GEMINI -> askGemini(settings, history)
         Provider.FREE -> askOpenAi("https://text.pollinations.ai/openai", null, settings.freeModel, history)
         Provider.OPENROUTER -> askOpenAi("https://openrouter.ai/api/v1/chat/completions", settings.orKey, settings.orModel, history)
         Provider.DEMO -> demo(history.lastOrNull { it.fromUser }?.text ?: "")
+    }
+
+    /** Google Gemini (AI Studio). */
+    private fun askGemini(settings: AppSettings, history: List<ChatMessage>): Reply {
+        val msgs = ArrayList<Pair<String, String>>()
+        for (m in history) {
+            val role = if (m.fromUser) "user" else "model"
+            val content = if (m.fromUser) m.text else "[${m.expression.tag}] ${m.text}"
+            if (msgs.isNotEmpty() && msgs.last().first == role) msgs[msgs.lastIndex] = role to (msgs.last().second + "\n" + content)
+            else msgs.add(role to content)
+        }
+        while (msgs.isNotEmpty() && msgs.first().first != "user") msgs.removeAt(0)
+        if (msgs.isEmpty()) throw IllegalStateException("sem mensagens")
+        val body = JSONObject()
+            .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", system))))
+            .put("contents", JSONArray().also { a ->
+                msgs.forEach { (r, c) -> a.put(JSONObject().put("role", r).put("parts", JSONArray().put(JSONObject().put("text", c)))) }
+            })
+            .put("generationConfig", JSONObject().put("maxOutputTokens", 400)
+                .put("thinkingConfig", JSONObject().put("thinkingBudget", 0)))
+        val model = settings.geminiModel.trim()
+        val conn = URL("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent").openConnection() as HttpURLConnection
+        try {
+            conn.requestMethod = "POST"
+            conn.connectTimeout = 15000
+            conn.readTimeout = 40000
+            conn.doOutput = true
+            conn.setRequestProperty("content-type", "application/json")
+            conn.setRequestProperty("x-goog-api-key", settings.geminiKey.trim())
+            conn.outputStream.use { it.write(body.toString().toByteArray()) }
+            val code = conn.responseCode
+            val text = (if (code in 200..299) conn.inputStream else conn.errorStream)
+                ?.bufferedReader()?.use { it.readText() } ?: ""
+            if (code !in 200..299) {
+                val msg = try { JSONObject(text).getJSONObject("error").getString("message") } catch (e: Exception) { text.take(120) }
+                throw IllegalStateException("HTTP $code: $msg")
+            }
+            val parts = JSONObject(text).getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts")
+            val sb = StringBuilder()
+            for (i in 0 until parts.length()) sb.append(parts.getJSONObject(i).optString("text"))
+            return parse(sb.toString())
+        } finally {
+            conn.disconnect()
+        }
     }
 
     /** API compatível com OpenAI (Pollinations, OpenRouter). */

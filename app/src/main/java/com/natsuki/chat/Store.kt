@@ -16,6 +16,8 @@ class Store(ctx: Context) {
             provider = runCatching { Provider.valueOf(prefs.getString("provider", d.provider.name)!!) }.getOrDefault(d.provider),
             theme = prefs.getString("theme", d.theme) ?: d.theme,
             freeModel = prefs.getString("freeModel", d.freeModel) ?: d.freeModel,
+            geminiKey = prefs.getString("geminiKey", d.geminiKey) ?: d.geminiKey,
+            geminiModel = prefs.getString("geminiModel", d.geminiModel) ?: d.geminiModel,
             orKey = prefs.getString("orKey", d.orKey) ?: d.orKey,
             orModel = prefs.getString("orModel", d.orModel) ?: d.orModel,
             apiKey = prefs.getString("apiKey", d.apiKey) ?: d.apiKey,
@@ -30,7 +32,7 @@ class Store(ctx: Context) {
     fun saveSettings(s: AppSettings) {
         prefs.edit()
             .putString("provider", s.provider.name).putString("theme", s.theme)
-            .putString("freeModel", s.freeModel).putString("orKey", s.orKey).putString("orModel", s.orModel)
+            .putString("freeModel", s.freeModel).putString("geminiKey", s.geminiKey).putString("geminiModel", s.geminiModel).putString("orKey", s.orKey).putString("orModel", s.orModel)
             .putString("apiKey", s.apiKey).putString("model", s.model)
             .putString("language", s.language).putFloat("pitch", s.pitch)
             .putFloat("rate", s.rate).putBoolean("speakInChat", s.speakInChat)

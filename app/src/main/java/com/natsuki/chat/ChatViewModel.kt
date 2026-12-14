@@ -38,10 +38,12 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         Provider.DEMO -> true
         Provider.ANTHROPIC -> settings.apiKey.isBlank()
         Provider.OPENROUTER -> settings.orKey.isBlank()
+        Provider.GEMINI -> settings.geminiKey.isBlank()
         Provider.FREE -> false
     }
     val modelLabel get() = when (settings.provider) {
         Provider.FREE -> "Grátis · ${settings.freeModel}"
+        Provider.GEMINI -> settings.geminiModel
         Provider.OPENROUTER -> settings.orModel.substringAfterLast('/')
         else -> settings.model
     }
