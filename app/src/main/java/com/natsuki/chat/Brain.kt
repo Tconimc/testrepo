@@ -32,7 +32,42 @@ class Brain {
     }
 
     /** Chamada bloqueante – correr em Dispatchers.IO. Lança exceção em caso de erro. */
-    fun ask(settings: AppSettings, history: List<ChatMessage>): Reply {
+    fun ask(settings: AppSettings, history: List<ChatMessage>): Reply = when (settings.provider) {
+        Provider.ANTHROPIC -> askAnthropic(settings, history)
+        Provider.FREE -> askOpenAi("https://text.pollinations.ai/openai", null, settings.freeModel, history)
+        Provider.OPENROUTER -> askOpenAi("https://openrouter.ai/api/v1/chat/completions", settings.orKey, settings.orModel, history)
+        Provider.DEMO -> demo(history.lastOrNull { it.fromUser }?.text ?: "")
+    }
+
+    /** API compatível com OpenAI (Pollinations, OpenRouter). */
+    private fun askOpenAi(url: String, key: String?, model: String, history: List<ChatMessage>): Reply {
+        val arr = JSONArray().put(JSONObject().put("role", "system").put("content", system))
+        history.forEach {
+            arr.put(JSONObject().put("role", if (it.fromUser) "user" else "assistant")
+                .put("content", if (it.fromUser) it.text else "[${it.expression.tag}] ${it.text}"))
+        }
+        val body = JSONObject().put("model", model.trim()).put("max_tokens", 300).put("messages", arr)
+        val conn = URL(url).openConnection() as HttpURLConnection
+        try {
+            conn.requestMethod = "POST"
+            conn.connectTimeout = 15000
+            conn.readTimeout = 45000
+            conn.doOutput = true
+            conn.setRequestProperty("content-type", "application/json")
+            if (!key.isNullOrBlank()) conn.setRequestProperty("Authorization", "Bearer ${key.trim()}")
+            conn.outputStream.use { it.write(body.toString().toByteArray()) }
+            val code = conn.responseCode
+            val text = (if (code in 200..299) conn.inputStream else conn.errorStream)
+                ?.bufferedReader()?.use { it.readText() } ?: ""
+            if (code !in 200..299) throw IllegalStateException("HTTP $code: ${text.take(120)}")
+            val out = JSONObject(text).getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content")
+            return parse(out)
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    private fun askAnthropic(settings: AppSettings, history: List<ChatMessage>): Reply {
         // A API exige papéis alternados e começar com "user".
         val msgs = ArrayList<Pair<String, String>>()
         for (m in history) {

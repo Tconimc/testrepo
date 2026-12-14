@@ -13,6 +13,11 @@ class Store(ctx: Context) {
     fun loadSettings(): AppSettings {
         val d = AppSettings()
         return AppSettings(
+            provider = runCatching { Provider.valueOf(prefs.getString("provider", d.provider.name)!!) }.getOrDefault(d.provider),
+            theme = prefs.getString("theme", d.theme) ?: d.theme,
+            freeModel = prefs.getString("freeModel", d.freeModel) ?: d.freeModel,
+            orKey = prefs.getString("orKey", d.orKey) ?: d.orKey,
+            orModel = prefs.getString("orModel", d.orModel) ?: d.orModel,
             apiKey = prefs.getString("apiKey", d.apiKey) ?: d.apiKey,
             model = prefs.getString("model", d.model) ?: d.model,
             language = prefs.getString("language", d.language) ?: d.language,
@@ -24,6 +29,8 @@ class Store(ctx: Context) {
 
     fun saveSettings(s: AppSettings) {
         prefs.edit()
+            .putString("provider", s.provider.name).putString("theme", s.theme)
+            .putString("freeModel", s.freeModel).putString("orKey", s.orKey).putString("orModel", s.orModel)
             .putString("apiKey", s.apiKey).putString("model", s.model)
             .putString("language", s.language).putFloat("pitch", s.pitch)
             .putFloat("rate", s.rate).putBoolean("speakInChat", s.speakInChat)

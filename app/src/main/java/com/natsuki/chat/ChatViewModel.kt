@@ -34,7 +34,17 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     var notice by mutableStateOf<String?>(null)
     var callStartedAt by mutableLongStateOf(0L); private set
 
-    val demoMode get() = settings.apiKey.isBlank()
+    val demoMode get() = when (settings.provider) {
+        Provider.DEMO -> true
+        Provider.ANTHROPIC -> settings.apiKey.isBlank()
+        Provider.OPENROUTER -> settings.orKey.isBlank()
+        Provider.FREE -> false
+    }
+    val modelLabel get() = when (settings.provider) {
+        Provider.FREE -> "Grátis · ${settings.freeModel}"
+        Provider.OPENROUTER -> settings.orModel.substringAfterLast('/')
+        else -> settings.model
+    }
 
     private var callJob: Job? = null
     private var resetJob: Job? = null

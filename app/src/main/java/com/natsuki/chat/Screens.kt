@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -83,7 +84,24 @@ import java.util.Locale
 
 val Pink = Color(0xFFE0508A)
 val PinkLight = Color(0xFFFFF0F4)
-val PinkMid = Color(0xFFFFD1E0)
+
+class Palette(
+    val bg: Color, val header: Color, val card: Color, val title: Color, val muted: Color, val text: Color,
+    val sub: Color, val time: Color, val bubble: Color, val caption: Color, val call: List<Color>,
+)
+
+val LightPalette = Palette(
+    PinkLight, Color(0xFFFFD1E0), Color.White, Color(0xFF5A1F38), Color(0xFF8A5A6E), Color(0xFF3A1A28),
+    Color(0xFF7A3A55), Color(0xFF9A7A88), Color.White, Color(0xE6FFFFFF),
+    listOf(Color(0xFFFFC2D8), Color(0xFFFFF0F4), Color(0xFFFFD6E4)),
+)
+val DarkPalette = Palette(
+    Color(0xFF1B1218), Color(0xFF3A1F2D), Color(0xFF2A1B23), Color(0xFFFFD6E6), Color(0xFFC9A3B5), Color(0xFFF5E6EC),
+    Color(0xFFE0B5C8), Color(0xFFB08A9A), Color(0xFF3A2631), Color(0xE62A1B23),
+    listOf(Color(0xFF3A1F2D), Color(0xFF1B1218), Color(0xFF2A1520)),
+)
+val LocalPalette = androidx.compose.runtime.staticCompositionLocalOf { LightPalette }
+private val P: Palette @Composable get() = LocalPalette.current
 val Green = Color(0xFF2E9E5B)
 val Red = Color(0xFFD93A3A)
 
@@ -101,21 +119,21 @@ fun ChatScreen(vm: ChatViewModel, onCall: () -> Unit, onSettings: () -> Unit) {
         if (n > 0) listState.animateScrollToItem(n - 1)
     }
 
-    Column(Modifier.fillMaxSize().background(PinkLight).statusBarsPadding().navigationBarsPadding().imePadding()) {
+    Column(Modifier.fillMaxSize().background(P.bg).statusBarsPadding().navigationBarsPadding().imePadding()) {
         // Cabeçalho com avatar
         Row(
-            Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(PinkMid, PinkLight))).padding(horizontal = 12.dp, vertical = 8.dp),
+            Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(P.header, P.bg))).padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             NatsukiAvatar(
                 vm.expression, vm.speaking,
-                Modifier.size(64.dp).clip(CircleShape).background(Color.White),
+                Modifier.size(64.dp).clip(CircleShape).background(P.card),
                 viewport = Viewport.Head, animateIdle = false,
             )
             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                Text("Natsuki", fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Color(0xFF5A1F38))
+                Text("Natsuki", fontWeight = FontWeight.Bold, fontSize = 20.sp, color = P.title)
                 Text(
-                    if (vm.demoMode) "Modo demonstração (sem IA)" else "IA: ${vm.settings.model}",
+                    if (vm.demoMode) "Modo demonstração (sem IA)" else "IA: ${vm.modelLabel}",
                     fontSize = 12.sp, color = if (vm.demoMode) Color(0xFFB26A00) else Green,
                 )
             }
@@ -130,12 +148,12 @@ fun ChatScreen(vm: ChatViewModel, onCall: () -> Unit, onSettings: () -> Unit) {
             if (msgs.isEmpty() && !vm.thinking) {
                 Text(
                     "Diz olá à Natsuki ou toca no telefone para falar por voz.",
-                    Modifier.align(Alignment.Center).padding(32.dp), textAlign = TextAlign.Center, color = Color(0xFF8A5A6E),
+                    Modifier.align(Alignment.Center).padding(32.dp), textAlign = TextAlign.Center, color = P.muted,
                 )
             }
             LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(msgs, key = { it.id }) { Bubble(it) }
-                if (vm.thinking) item { Text("Natsuki está a escrever…", color = Color(0xFF8A5A6E), fontSize = 13.sp, modifier = Modifier.padding(start = 6.dp)) }
+                if (vm.thinking) item { Text("Natsuki está a escrever…", color = P.muted, fontSize = 13.sp, modifier = Modifier.padding(start = 6.dp)) }
             }
         }
 
@@ -180,16 +198,16 @@ private fun Bubble(m: ChatMessage) {
     val mine = m.fromUser
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
         Surface(
-            color = if (mine) Pink else Color.White,
+            color = if (mine) Pink else P.bubble,
             shape = RoundedCornerShape(18.dp, 18.dp, if (mine) 4.dp else 18.dp, if (mine) 18.dp else 4.dp),
             shadowElevation = 1.dp,
             modifier = Modifier.widthIn(max = 300.dp),
         ) {
             Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                Text(m.text, color = if (mine) Color.White else Color(0xFF3A1A28), fontSize = 16.sp)
+                Text(m.text, color = if (mine) Color.White else P.text, fontSize = 16.sp)
                 Text(
                     (if (m.viaVoice) "voz · " else "") + timeFmt.format(Date(m.time)),
-                    fontSize = 10.sp, color = if (mine) Color(0xFFFFD6E6) else Color(0xFF9A7A88),
+                    fontSize = 10.sp, color = if (mine) Color(0xFFFFD6E6) else P.time,
                     modifier = Modifier.align(Alignment.End),
                 )
             }
@@ -227,21 +245,21 @@ fun CallScreen(vm: ChatViewModel, onBack: () -> Unit) {
     }
     val secs = if (vm.inCall) ((now - vm.callStartedAt) / 1000).coerceAtLeast(0) else 0
 
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFFFC2D8), Color(0xFFFFF0F4), Color(0xFFFFD6E4))))) {
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(P.call))) {
         NatsukiAvatar(
             vm.expression, vm.speaking,
             Modifier.align(Alignment.BottomCenter).fillMaxHeight(0.8f),
         )
         Column(Modifier.fillMaxWidth().statusBarsPadding().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { vm.endCall(); onBack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar", tint = Color(0xFF5A1F38)) }
+                IconButton(onClick = { vm.endCall(); onBack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar", tint = P.title) }
                 Spacer(Modifier.weight(1f))
                 if (vm.demoMode) Text("Modo demonstração", fontSize = 12.sp, color = Color(0xFFB26A00), modifier = Modifier.padding(end = 12.dp))
             }
-            Text("Natsuki", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color(0xFF5A1F38))
+            Text("Natsuki", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = P.title)
             Text(
                 if (vm.inCall) "%02d:%02d · %s".format(secs / 60, secs % 60, label) else label,
-                fontSize = 14.sp, color = Color(0xFF7A3A55), textAlign = TextAlign.Center,
+                fontSize = 14.sp, color = P.sub, textAlign = TextAlign.Center,
             )
             vm.notice?.let { Spacer(Modifier.height(8.dp)); NoticeBar(it) { vm.notice = null } }
         }
@@ -250,10 +268,10 @@ fun CallScreen(vm: ChatViewModel, onBack: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             if (!caption.isNullOrBlank()) {
-                Card(colors = CardDefaults.cardColors(containerColor = Color(0xE6FFFFFF)), shape = RoundedCornerShape(16.dp)) {
+                Card(colors = CardDefaults.cardColors(containerColor = P.caption), shape = RoundedCornerShape(16.dp)) {
                     Text(
                         caption, Modifier.padding(12.dp).heightIn(max = 140.dp).verticalScroll(rememberScrollState()),
-                        fontSize = 16.sp, color = Color(0xFF3A1A28), textAlign = TextAlign.Center,
+                        fontSize = 16.sp, color = P.text, textAlign = TextAlign.Center,
                     )
                 }
                 Spacer(Modifier.height(14.dp))
@@ -281,34 +299,73 @@ fun CallScreen(vm: ChatViewModel, onBack: () -> Unit) {
 fun SettingsScreen(vm: ChatViewModel, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     val s = vm.settings
-    Column(Modifier.fillMaxSize().background(PinkLight).statusBarsPadding().navigationBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(16.dp)) {
+    Column(Modifier.fillMaxSize().background(P.bg).statusBarsPadding().navigationBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar", tint = Pink) }
-            Text("Definições", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF5A1F38))
+            Text("Definições", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = P.title)
         }
         Spacer(Modifier.height(8.dp))
-        Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+        Card(colors = CardDefaults.cardColors(containerColor = P.card)) {
             Column(Modifier.padding(14.dp)) {
-                Text("Inteligência artificial", fontWeight = FontWeight.Bold)
-                Text(
-                    if (vm.demoMode) "Sem chave: a Natsuki responde em modo demonstração (frases locais por palavras-chave). Cola uma chave da API da Anthropic (console.anthropic.com) para conversas reais."
-                    else "Chave configurada: as respostas vêm da API da Anthropic. Se falhar, a app volta ao modo demonstração.",
-                    fontSize = 13.sp, color = Color(0xFF6A4A58), modifier = Modifier.padding(vertical = 6.dp),
-                )
-                OutlinedTextField(
-                    value = s.apiKey, onValueChange = { vm.updateSettings(s.copy(apiKey = it.trim())) },
-                    label = { Text("Chave API Anthropic (sk-ant-…)") }, singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = s.model, onValueChange = { vm.updateSettings(s.copy(model = it.trim())) },
-                    label = { Text("Modelo") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                )
+                Text("Aparência", fontWeight = FontWeight.Bold)
+                Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("system" to "Sistema", "light" to "Claro", "dark" to "Escuro").forEach { (code, name) ->
+                        FilterChip(selected = s.theme == code, onClick = { vm.updateSettings(s.copy(theme = code)) }, label = { Text(name) })
+                    }
+                }
             }
         }
         Spacer(Modifier.height(12.dp))
-        Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+        Card(colors = CardDefaults.cardColors(containerColor = P.card)) {
+            Column(Modifier.padding(14.dp)) {
+                Text("Inteligência artificial", fontWeight = FontWeight.Bold)
+                Row(Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Provider.entries.forEach { pr ->
+                        FilterChip(selected = s.provider == pr, onClick = { vm.updateSettings(s.copy(provider = pr)) }, label = { Text(pr.label) })
+                    }
+                }
+                val help = when (s.provider) {
+                    Provider.FREE -> "Gratuito e sem chave (serviço Pollinations). Pode ser lento ou falhar às vezes; nesse caso a app usa o modo demonstração."
+                    Provider.OPENROUTER -> "Cria uma conta gratuita em openrouter.ai, gera uma chave e usa um modelo que acabe em :free (ex.: meta-llama/llama-3.3-70b-instruct:free). Os modelos grátis mudam com o tempo; vê a lista em openrouter.ai/models?q=free."
+                    Provider.ANTHROPIC -> "Chave da API Anthropic (console.anthropic.com). Pago, mas a melhor qualidade."
+                    Provider.DEMO -> "Respostas locais por palavras-chave, sem internet."
+                }
+                Text(help, fontSize = 13.sp, color = P.muted, modifier = Modifier.padding(vertical = 6.dp))
+                when (s.provider) {
+                    Provider.FREE -> OutlinedTextField(
+                        value = s.freeModel, onValueChange = { vm.updateSettings(s.copy(freeModel = it.trim())) },
+                        label = { Text("Modelo (ex.: openai, mistral, llama)") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    )
+                    Provider.OPENROUTER -> {
+                        OutlinedTextField(
+                            value = s.orKey, onValueChange = { vm.updateSettings(s.copy(orKey = it.trim())) },
+                            label = { Text("Chave OpenRouter (sk-or-…)") }, singleLine = true,
+                            visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(),
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        OutlinedTextField(
+                            value = s.orModel, onValueChange = { vm.updateSettings(s.copy(orModel = it.trim())) },
+                            label = { Text("Modelo") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    Provider.ANTHROPIC -> {
+                        OutlinedTextField(
+                            value = s.apiKey, onValueChange = { vm.updateSettings(s.copy(apiKey = it.trim())) },
+                            label = { Text("Chave API Anthropic (sk-ant-…)") }, singleLine = true,
+                            visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(),
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        OutlinedTextField(
+                            value = s.model, onValueChange = { vm.updateSettings(s.copy(model = it.trim())) },
+                            label = { Text("Modelo") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    Provider.DEMO -> {}
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Card(colors = CardDefaults.cardColors(containerColor = P.card)) {
             Column(Modifier.padding(14.dp)) {
                 Text("Idioma da voz (ouvir e falar)", fontWeight = FontWeight.Bold)
                 Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -330,7 +387,7 @@ fun SettingsScreen(vm: ChatViewModel, onBack: () -> Unit) {
         Spacer(Modifier.height(12.dp))
         Text(
             "A voz usa o sintetizador do Android (grátis, offline). O reconhecimento de fala usa o serviço de voz do telemóvel e normalmente precisa de internet.",
-            fontSize = 12.sp, color = Color(0xFF6A4A58),
+            fontSize = 12.sp, color = P.muted,
         )
     }
 }
